@@ -61,7 +61,7 @@ final class KeeperTests: XCTestCase {
         var all: Unmanaged<CFDictionary>?
         guard IOPMCopyAssertionsByProcess(&all) == kIOReturnSuccess,
               let mine = (all?.takeRetainedValue() as? [NSNumber: [[String: Any]]])?[NSNumber(value: getpid())] else { return [] }
-        return mine.compactMap { $0[kIOPMAssertionTypeKey] as? String }
+        return mine.compactMap { $0[kIOPMAssertionTypeKey] as? String }.sorted()
     }
 
     func testMacOSIsToldAndToldAgain() {
@@ -69,7 +69,7 @@ final class KeeperTests: XCTestCase {
         keeper.activate()
         XCTAssertEqual(held, ["PreventUserIdleSystemSleep"])
         settings.displayMayTurnOff = false
-        XCTAssertEqual(held, ["PreventUserIdleDisplaySleep"])
+        XCTAssertEqual(held, ["PreventUserIdleDisplaySleep", "PreventUserIdleSystemSleep"], "the display alone does not keep a dark Mac awake")
         settings.displayMayTurnOff = true
         XCTAssertEqual(held, ["PreventUserIdleSystemSleep"])
         keeper.deactivate()

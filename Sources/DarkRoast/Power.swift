@@ -12,22 +12,27 @@ final class Power {
 
     private(set) var hold = Hold.none
     private(set) var ignoresLid = false
-    private var assertion = IOPMAssertionID(kIOPMNullAssertionID)
+    private var assertions: [Hold: IOPMAssertionID] = [:]
 
-    @discardableResult
-    func set(_ new: Hold) -> Bool {
-        guard new != hold else { return true }
-        var next = IOPMAssertionID(kIOPMNullAssertionID)
-        if new != .none {
-            let type = new == .display ? kIOPMAssertPreventUserIdleDisplaySleep : kIOPMAssertPreventUserIdleSystemSleep
-            let result = IOPMAssertionCreateWithName(type as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn), Self.reason, &next)
-            guard result == kIOReturnSuccess else { return false }
+    /// Keeping the display on does not keep the Mac awake once the display is off anyway, so `display` holds both.
+    func set(_ new: Hold) {
+        let wanted: [Hold] = switch new {
+        case .none: []
+        case .system: [.system]
+        case .display: [.system, .display]
         }
-        // The old one goes last, so that there is no gap between them.
-        if hold != .none { IOPMAssertionRelease(assertion) }
-        assertion = next
+        for kind in wanted where assertions[kind] == nil {
+            let type = kind == .display ? kIOPMAssertPreventUserIdleDisplaySleep : kIOPMAssertPreventUserIdleSystemSleep
+            var id = IOPMAssertionID(kIOPMNullAssertionID)
+            if IOPMAssertionCreateWithName(type as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn), Self.reason, &id) == kIOReturnSuccess {
+                assertions[kind] = id
+            }
+        }
+        for (kind, id) in assertions where !wanted.contains(kind) {
+            IOPMAssertionRelease(id)
+            assertions[kind] = nil
+        }
         hold = new
-        return true
     }
 
     /// Moves the mouse to where it already is: other apps then see somebody at the Mac. Needs the Accessibility permission,
@@ -75,9 +80,18 @@ final class Power {
     }
 
     static var hasExternalDisplay: Bool {
+        displays.contains { CGDisplayIsBuiltin($0) == 0 }
+    }
+
+    /// Also true without any display.
+    static var displaysAreOff: Bool {
+        displays.allSatisfy { CGDisplayIsAsleep($0) != 0 }
+    }
+
+    private static var displays: ArraySlice<CGDirectDisplayID> {
         var ids = [CGDirectDisplayID](repeating: 0, count: 16)
         var count: UInt32 = 0
-        guard CGGetOnlineDisplayList(16, &ids, &count) == .success else { return false }
-        return ids.prefix(Int(count)).contains { CGDisplayIsBuiltin($0) == 0 }
+        guard CGGetOnlineDisplayList(16, &ids, &count) == .success else { return [] }
+        return ids.prefix(Int(count))
     }
 }

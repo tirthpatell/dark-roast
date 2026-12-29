@@ -13,7 +13,6 @@ final class Keeper {
     @ObservationIgnored let settings: Settings
     @ObservationIgnored let power = Power()
     @ObservationIgnored var changed: () -> Void = {}
-    @ObservationIgnored private var displayOff = false
     @ObservationIgnored private var end: DispatchSourceTimer?
     @ObservationIgnored private var tick: DispatchSourceTimer?
     @ObservationIgnored private var turningOff: Task<Void, Never>?
@@ -35,8 +34,8 @@ final class Keeper {
                 MainActor.assumeIsolated { if let self { run(self) } }
             }
         }
-        on(workspace, NSWorkspace.screensDidSleepNotification) { $0.display(off: true) }
-        on(workspace, NSWorkspace.screensDidWakeNotification) { $0.display(off: false) }
+        on(workspace, NSWorkspace.screensDidSleepNotification) { $0.apply() }
+        on(workspace, NSWorkspace.screensDidWakeNotification) { $0.displayIsBack() }
         on(workspace, NSWorkspace.willSleepNotification) { if $0.settings.deactivateOnSleep { $0.deactivate() } }
         on(workspace, NSWorkspace.didWakeNotification) { $0.apply() }
         on(.default, NSApplication.didChangeScreenParametersNotification) { $0.apply() }
@@ -95,17 +94,14 @@ final class Keeper {
         apply()
     }
 
-    private func display(off: Bool) {
-        displayOff = off
-        if !off {
-            turningOff?.cancel()
-            turningOff = nil
-        }
+    private func displayIsBack() {
+        turningOff?.cancel()
+        turningOff = nil
         apply()
     }
 
     private func apply() {
-        let off = displayOff || turningOff != nil
+        let off = turningOff != nil || Power.displaysAreOff
         power.set(Rules.hold(active: active, displayMayTurnOff: settings.displayMayTurnOff, displayOff: off))
 
         let lid = Power.lidClosed
