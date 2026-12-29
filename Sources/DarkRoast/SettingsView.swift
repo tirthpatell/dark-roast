@@ -38,6 +38,14 @@ struct SettingsView: View {
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                     mayShowActivity = CGPreflightPostEventAccess()
                 }
+                if settings.keepAppsActive, !settings.displayMayTurnOff, !mayShowActivity {
+                    LabeledContent {
+                        Button("Open…") { NSWorkspace.shared.open(ControlPermission.page) }
+                    } label: {
+                        Text("Permission needed")
+                        Text(ControlPermission.steps(for: ProcessInfo.processInfo.operatingSystemVersion))
+                    }
+                }
                 if hasLid {
                     Toggle(isOn: $settings.ignoreLid) {
                         Text("Stay awake with the lid closed")
@@ -66,7 +74,6 @@ struct SettingsView: View {
 
     private var keepAppsActiveNote: String {
         if settings.displayMayTurnOff { return "Only works while the display is kept on." }
-        if settings.keepAppsActive, !mayShowActivity { return "Allow Dark Roast in System Settings › Privacy & Security › Accessibility." }
         return "Apps such as chat and meetings do not show you as away."
     }
 
@@ -78,6 +85,21 @@ struct SettingsView: View {
         } catch {
             loginProblem = error.localizedDescription
             opensAtLogin = app.status == .enabled
+        }
+    }
+}
+
+/// The permission to move the mouse. macOS 27 renamed its page, and 27.3 did so again.
+enum ControlPermission {
+    static let page = URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility")!
+
+    static func steps(for system: OperatingSystemVersion) -> String {
+        switch (system.majorVersion, system.minorVersion) {
+        case (28..., _), (27, 3...):
+            "In System & App Protection Override, add Dark Roast with + and Override System Protections. Then reopen it. "
+                + "macOS has no smaller permission for this."
+        case (27, _): "Turn on Dark Roast in Device Control and Data Access, then reopen it."
+        default: "Turn on Dark Roast in Accessibility, then reopen it."
         }
     }
 }

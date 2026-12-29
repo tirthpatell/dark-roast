@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION=1.0.1
+VERSION=1.0.2
 BUILD="${BUILD:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
 SCRATCH="${SCRATCH:-$PWD/.build}"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"

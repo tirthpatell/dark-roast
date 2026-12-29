@@ -31,6 +31,16 @@ final class RulesTests: XCTestCase {
         ])
     }
 
+    func testThePermissionIsCalledWhatTheMacCallsIt() {
+        func steps(_ major: Int, _ minor: Int) -> String {
+            ControlPermission.steps(for: OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: 0))
+        }
+        XCTAssertTrue(steps(26, 5).contains("Accessibility"))
+        XCTAssertTrue(steps(27, 2).contains("Device Control and Data Access"))
+        XCTAssertTrue(steps(27, 3).contains("System & App Protection Override"))
+        XCTAssertTrue(steps(28, 0).contains("System & App Protection Override"))
+    }
+
     func testVersions() {
         XCTAssertTrue(Updates.isNewer("v1.10", than: "1.9"))
         XCTAssertTrue(Updates.isNewer("v1.0.1", than: "1.0"))

@@ -13,6 +13,9 @@ final class Pictures: XCTestCase {
         for dark in [false, true] {
             let name = dark ? "dark" : "light"
             try draw(SettingsView(settings: settings), dark: dark).write(to: URL(filePath: "\(folder)/settings-\(name).png"))
+            (settings.displayMayTurnOff, settings.keepAppsActive) = (false, true)
+            try draw(SettingsView(settings: settings), dark: dark).write(to: URL(filePath: "\(folder)/permission-\(name).png"))
+            (settings.displayMayTurnOff, settings.keepAppsActive) = (true, false)
             let cups = HStack(spacing: 24) {
                 ForEach([false, true], id: \.self) { Image(nsImage: CupImage.make(active: $0)).renderingMode(.template) }
             }

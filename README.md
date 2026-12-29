@@ -20,8 +20,9 @@ macOS would normally go to sleep as soon as the monitor is switched off.
   a video call, still wins; `pmset -g assertions` shows which one.
 - **Closed lid:** this needs power and an external display. Unplug the Mac and it goes to sleep as usual. If your monitor also charges your Mac
   and stops doing so when it is switched off, a closed Mac goes to sleep too.
-- **Keep apps active** stops chat apps from showing you as away. It needs the display on and the Accessibility permission, because it works by
-  sending macOS a mouse movement that goes nowhere.
+- **Keep apps active** stops chat apps from showing you as away, and is off at first. It sends macOS a mouse movement that goes nowhere, which needs
+  the display on and a broad permission: System & App Protection Override on macOS 27.3 or newer, Accessibility before macOS 27. Everything else
+  works without any permission.
 - **Network:** Dark Roast contacts GitHub when you choose Check for Updates, and never otherwise.
 
 ## Build
